@@ -1,0 +1,115 @@
+version: "3.8"
+
+services:
+  # API Gateway
+  gateway:
+    build:
+      context: ./backend
+      dockerfile: gateway/Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      - AZURE_TENANT_ID=${AZURE_TENANT_ID}
+      - AZURE_CLIENT_ID=${AZURE_CLIENT_ID}
+      - AZURE_OPENAI_ENDPOINT=${AZURE_OPENAI_ENDPOINT}
+    volumes:
+      - ./config:/app/config:ro
+      - ${HOME}/.azure:/root/.azure:ro  # Mount Azure CLI token cache
+    depends_on:
+      - dictation-service
+      - web-search-service
+    restart: unless-stopped
+
+  # Dictation Microservice
+  dictation-service:
+    build:
+      context: ./backend
+      dockerfile: services/dictation/Dockerfile
+    ports:
+      - "8010:8010"
+    environment:
+      - AZURE_TENANT_ID=${AZURE_TENANT_ID}
+      - AZURE_CLIENT_ID=${AZURE_CLIENT_ID}
+      - AZURE_OPENAI_ENDPOINT=${AZURE_OPENAI_ENDPOINT}
+      - AZURE_SQL_SERVER=${AZURE_SQL_SERVER}
+      - AZURE_SQL_DATABASE=${AZURE_SQL_DATABASE}
+      - LANGFUSE_PUBLIC_KEY=${LANGFUSE_PUBLIC_KEY}
+      - LANGFUSE_SECRET_KEY=${LANGFUSE_SECRET_KEY}
+      - LANGFUSE_HOST=http://langfuse:3000
+    volumes:
+      - ./config:/app/config:ro
+      - ${HOME}/.azure:/root/.azure:ro
+    depends_on:
+      - langfuse
+    restart: unless-stopped
+
+  # Web Search Microservice
+  web-search-service:
+    build:
+      context: ./backend
+      dockerfile: services/web_search/Dockerfile
+    ports:
+      - "8020:8020"
+    environment:
+      - AZURE_TENANT_ID=${AZURE_TENANT_ID}
+      - AZURE_CLIENT_ID=${AZURE_CLIENT_ID}
+      - AZURE_SQL_SERVER=${AZURE_SQL_SERVER}
+      - AZURE_SQL_DATABASE=${AZURE_SQL_DATABASE}
+      - BING_SEARCH_API_KEY=${BING_SEARCH_API_KEY}
+      - BRAVE_SEARCH_API_KEY=${BRAVE_SEARCH_API_KEY}
+      - LANGFUSE_PUBLIC_KEY=${LANGFUSE_PUBLIC_KEY}
+      - LANGFUSE_SECRET_KEY=${LANGFUSE_SECRET_KEY}
+      - LANGFUSE_HOST=http://langfuse:3000
+    volumes:
+      - ./config:/app/config:ro
+      - ${HOME}/.azure:/root/.azure:ro
+    depends_on:
+      - langfuse
+    restart: unless-stopped
+
+  # Frontend
+  frontend:
+    build:
+      context: ./frontend
+    ports:
+      - "3001:3001"
+    environment:
+      - GATEWAY_URL=http://gateway:8000
+      - PORT=3001
+    depends_on:
+      - gateway
+    restart: unless-stopped
+
+  # Langfuse (LLM Observability)
+  langfuse:
+    image: langfuse/langfuse:latest
+    ports:
+      - "3100:3000"
+    environment:
+      - DATABASE_URL=postgresql://langfuse:langfuse_password@langfuse-db:5432/langfuse
+      - NEXTAUTH_URL=http://localhost:3100
+      - NEXTAUTH_SECRET=${LANGFUSE_NEXTAUTH_SECRET:-changeme-generate-a-secret}
+      - SALT=${LANGFUSE_SALT:-changeme-generate-a-salt}
+    depends_on:
+      langfuse-db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Langfuse PostgreSQL Database
+  langfuse-db:
+    image: postgres:16-alpine
+    environment:
+      - POSTGRES_USER=langfuse
+      - POSTGRES_PASSWORD=langfuse_password
+      - POSTGRES_DB=langfuse
+    volumes:
+      - langfuse-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U langfuse"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+volumes:
+  langfuse-data:

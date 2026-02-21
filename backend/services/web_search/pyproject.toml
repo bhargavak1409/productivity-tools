@@ -1,0 +1,14 @@
+[project]
+name = "workspace-web-search"
+version = "0.1.0"
+description = "Web Search microservice — Bing & Brave providers"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.32.0",
+    "httpx>=0.28.0",
+    "structlog>=24.4.0",
+    "pyyaml>=6.0.0",
+    "sqlalchemy[asyncio]>=2.0.0",
+    "aioodbc>=0.5.0",
+]

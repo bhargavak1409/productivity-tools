@@ -1,0 +1,8 @@
+openai:
+  api_version: "2025-04-01-preview"
+  deployments:
+    whisper: "whisper"
+    chat_cleanup: "gpt-4o-mini"
+
+sql:
+  driver: "ODBC Driver 18 for SQL Server"

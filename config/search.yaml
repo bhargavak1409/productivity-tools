@@ -1,0 +1,7 @@
+default_provider: "bing"
+
+bing:
+  endpoint: "https://api.bing.microsoft.com/v7.0/search"
+
+brave:
+  endpoint: "https://api.search.brave.com/res/v1/web/search"

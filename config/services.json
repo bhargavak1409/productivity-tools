@@ -1,0 +1,16 @@
+{
+  "services": [
+    {
+      "name": "dictation",
+      "prefix": "/api/dictation",
+      "target": "http://dictation-service:8010",
+      "health_path": "/health"
+    },
+    {
+      "name": "search",
+      "prefix": "/api/search",
+      "target": "http://web-search-service:8020",
+      "health_path": "/health"
+    }
+  ]
+}
